@@ -1,0 +1,1421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DeepFocus</title>
+  <style>
+    /* ═══════════════════════════════════════════════
+       DEEPFOCUS  —  LIVELY DARK THEME
+       5 Layers: Home · Timer · Tasks · Stats · Settings
+       Language: HTML + CSS + Vanilla JavaScript
+       No libraries. Open in any browser.
+       ═══════════════════════════════════════════════ */
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg0   : #0a0a0f;
+      --bg1   : #111118;
+      --bg2   : #18181f;
+      --bg3   : #22222c;
+      --line  : rgba(255,255,255,.07);
+      --line2 : rgba(255,255,255,.12);
+      --t1    : #f2f0ff;
+      --t2    : #9994b8;
+      --t3    : #4e4a6a;
+
+      /* Accent palette */
+      --orange : #ff8c3a;
+      --purple : #a855f7;
+      --cyan   : #22d3ee;
+      --green  : #4ade80;
+      --pink   : #f472b6;
+      --red    : #f87171;
+      --yellow : #fbbf24;
+
+      /* Glow variants */
+      --glow-orange : 0 0 18px rgba(255,140,58,.35);
+      --glow-purple : 0 0 18px rgba(168,85,247,.35);
+      --glow-cyan   : 0 0 18px rgba(34,211,238,.35);
+
+      --radius: 12px;
+      --font  : 'Courier New', monospace;
+    }
+
+    body {
+      background: var(--bg0);
+      color: var(--t1);
+      font-family: var(--font);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── SCROLLBAR ─────────────────────── */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: var(--bg1); }
+    ::-webkit-scrollbar-thumb { background: var(--purple); border-radius: 4px; }
+
+    /* ── NAV ───────────────────────────── */
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 12px 22px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(10,10,15,.9);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .nav-brand {
+      font-size: 14px;
+      font-weight: bold;
+      letter-spacing: .06em;
+      margin-right: auto;
+      background: linear-gradient(90deg, var(--orange), var(--purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .nav-btn {
+      background: none;
+      border: 1px solid transparent;
+      color: var(--t2);
+      font-family: var(--font);
+      font-size: 11px;
+      padding: 5px 13px;
+      border-radius: 20px;
+      cursor: pointer;
+      letter-spacing: .04em;
+      transition: all .2s;
+    }
+    .nav-btn:hover { color: var(--t1); border-color: var(--line2); }
+    .nav-btn.active {
+      color: var(--orange);
+      border-color: var(--orange);
+      background: rgba(255,140,58,.1);
+      box-shadow: var(--glow-orange);
+    }
+
+    /* ── LAYERS ────────────────────────── */
+    .layer { display: none; padding: 26px 22px; max-width: 900px; margin: 0 auto; width: 100%; }
+    .layer.active { display: block; animation: fadein .25s ease; }
+
+    @keyframes fadein { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+
+    /* ── CARD ──────────────────────────── */
+    .card {
+      background: var(--bg1);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      margin-bottom: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(168,85,247,.4), transparent);
+    }
+
+    .card-title {
+      font-size: 9px;
+      color: var(--t3);
+      text-transform: uppercase;
+      letter-spacing: .15em;
+      margin-bottom: 14px;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; }
+
+    /* ── STAT BOX ──────────────────────── */
+    .stat-box {
+      background: var(--bg2);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px;
+      text-align: center;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .stat-box:hover { border-color: var(--purple); box-shadow: var(--glow-purple); }
+    .stat-big { font-size: 28px; font-weight: bold; }
+    .stat-lbl { font-size: 10px; color: var(--t3); margin-top: 5px; letter-spacing: .08em; }
+
+    /* ── BUTTONS ───────────────────────── */
+    button { font-family: var(--font); cursor: pointer; }
+
+    .btn {
+      background: none;
+      border: 1px solid var(--line2);
+      color: var(--t1);
+      font-family: var(--font);
+      font-size: 12px;
+      padding: 8px 18px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all .2s;
+      letter-spacing: .03em;
+    }
+    .btn:hover { background: var(--bg3); border-color: var(--line2); }
+
+    .btn.primary {
+      background: linear-gradient(135deg, var(--orange), #e05a00);
+      border-color: var(--orange);
+      color: #fff;
+      font-weight: bold;
+      box-shadow: var(--glow-orange);
+    }
+    .btn.primary:hover { filter: brightness(1.15); }
+
+    .btn.purple {
+      background: linear-gradient(135deg, var(--purple), #7c3aed);
+      border-color: var(--purple);
+      color: #fff;
+      box-shadow: var(--glow-purple);
+    }
+    .btn.purple:hover { filter: brightness(1.15); }
+
+    .btn.cyan {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+    .btn.cyan:hover { background: rgba(34,211,238,.1); box-shadow: var(--glow-cyan); }
+
+    .btn.danger  { border-color: var(--red);  color: var(--red); }
+    .btn.danger:hover  { background: rgba(248,113,113,.1); }
+    .btn.success { border-color: var(--green); color: var(--green); }
+    .btn.success:hover { background: rgba(74,222,128,.1); }
+
+    /* ── INPUTS ────────────────────────── */
+    input[type="text"],
+    input[type="number"],
+    select,
+    textarea {
+      background: var(--bg2);
+      border: 1px solid var(--line2);
+      border-radius: 8px;
+      color: var(--t1);
+      font-family: var(--font);
+      font-size: 13px;
+      padding: 9px 13px;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    input[type="text"]:focus,
+    input[type="number"]:focus,
+    select:focus {
+      border-color: var(--orange);
+      box-shadow: 0 0 0 2px rgba(255,140,58,.15);
+    }
+    select option { background: var(--bg2); }
+
+    input[type="range"] { accent-color: var(--orange); width: 100%; }
+
+    /* ── PROGRESS BAR ──────────────────── */
+    .progress-bar {
+      height: 3px;
+      background: var(--bg3);
+      border-radius: 3px;
+      overflow: hidden;
+      margin: 12px 0;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 3px;
+      transition: width 1s linear;
+      background: linear-gradient(90deg, var(--orange), var(--purple));
+    }
+
+    /* ── BADGES ────────────────────────── */
+    .badge {
+      display: inline-block;
+      font-size: 9px;
+      padding: 3px 9px;
+      border-radius: 20px;
+      font-weight: bold;
+      letter-spacing: .08em;
+    }
+    .badge.focus  { background: rgba(255,140,58,.15); color: var(--orange); border: 1px solid rgba(255,140,58,.3); }
+    .badge.break  { background: rgba(168,85,247,.15); color: var(--purple); border: 1px solid rgba(168,85,247,.3); }
+    .badge.done   { background: rgba(74,222,128,.15); color: var(--green);  border: 1px solid rgba(74,222,128,.3); }
+    .badge.todo   { background: var(--bg3);           color: var(--t2);     border: 1px solid var(--line2); }
+    .badge.high   { background: rgba(248,113,113,.15); color: var(--red);   border: 1px solid rgba(248,113,113,.3); }
+    .badge.medium { background: rgba(251,191,36,.15);  color: var(--yellow);border: 1px solid rgba(251,191,36,.3); }
+    .badge.low    { background: rgba(74,222,128,.15);  color: var(--green); border: 1px solid rgba(74,222,128,.3); }
+
+    kbd {
+      background: var(--bg3);
+      border: 1px solid var(--line2);
+      border-radius: 5px;
+      font-family: var(--font);
+      font-size: 10px;
+      padding: 2px 7px;
+      color: var(--t2);
+    }
+
+    /* ─────────────────────────────────────
+       LAYER 1 — HOME
+    ───────────────────────────────────── */
+    #quote-text {
+      font-size: 16px;
+      font-style: italic;
+      color: var(--t2);
+      line-height: 1.7;
+      border-left: 2px solid var(--purple);
+      padding-left: 14px;
+    }
+
+    .quick-action {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 18px;
+      background: var(--bg2);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: all .2s;
+      position: relative;
+      overflow: hidden;
+    }
+    .quick-action::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, transparent 60%, rgba(168,85,247,.06));
+      pointer-events: none;
+    }
+    .quick-action:hover {
+      border-color: var(--purple);
+      box-shadow: var(--glow-purple);
+      transform: translateY(-2px);
+    }
+    .qa-icon  { font-size: 24px; }
+    .qa-title { font-size: 13px; font-weight: bold; color: var(--t1); }
+    .qa-sub   { font-size: 11px; color: var(--t3); }
+
+    /* ─────────────────────────────────────
+       LAYER 2 — TIMER
+    ───────────────────────────────────── */
+    .timer-ring-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+      margin: 8px 0 4px;
+    }
+
+    .timer-svg { transform: rotate(-90deg); }
+
+    .timer-track { fill: none; stroke: var(--bg3); stroke-width: 6; }
+
+    .timer-arc {
+      fill: none;
+      stroke-width: 6;
+      stroke-linecap: round;
+      stroke: url(#timerGrad);
+      transition: stroke-dashoffset 1s linear;
+    }
+
+    .timer-num {
+      position: absolute;
+      font-size: 52px;
+      font-weight: bold;
+      color: var(--t1);
+      letter-spacing: -.03em;
+      pointer-events: none;
+    }
+    .timer-num.break-mode { color: var(--purple); text-shadow: var(--glow-purple); }
+    .timer-num.focus-mode { color: var(--orange); text-shadow: var(--glow-orange); }
+
+    .timer-controls { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+
+    .task-banner {
+      background: linear-gradient(135deg, rgba(255,140,58,.07), rgba(168,85,247,.07));
+      border: 1px solid rgba(255,140,58,.2);
+      border-radius: var(--radius);
+      padding: 13px 16px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      color: var(--t2);
+    }
+    .task-banner strong { color: var(--orange); }
+
+    /* Sound pills */
+    .sound-btn {
+      background: var(--bg2);
+      border: 1px solid var(--line2);
+      color: var(--t2);
+      font-family: var(--font);
+      font-size: 11px;
+      padding: 5px 14px;
+      border-radius: 20px;
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .sound-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+    .sound-btn.active {
+      background: rgba(34,211,238,.1);
+      border-color: var(--cyan);
+      color: var(--cyan);
+      box-shadow: var(--glow-cyan);
+    }
+
+    /* ─────────────────────────────────────
+       LAYER 3 — TASKS
+    ───────────────────────────────────── */
+    .task-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 15px;
+      background: var(--bg2);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      margin-bottom: 6px;
+      cursor: pointer;
+      transition: all .18s;
+    }
+    .task-item:hover    { border-color: var(--line2); background: var(--bg3); }
+    .task-item.selected {
+      border-color: var(--orange);
+      background: rgba(255,140,58,.06);
+      box-shadow: var(--glow-orange);
+    }
+    .task-item.done     { opacity: .38; }
+    .task-item.done .task-text { text-decoration: line-through; }
+
+    .task-num  { font-size: 10px; color: var(--t3); min-width: 22px; }
+    .task-text { flex: 1; font-size: 13px; color: var(--t1); }
+
+    .pri-dot {
+      width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+    }
+    .pri-high   { background: var(--red);    box-shadow: 0 0 6px var(--red); }
+    .pri-medium { background: var(--yellow); box-shadow: 0 0 6px var(--yellow); }
+    .pri-low    { background: var(--green);  box-shadow: 0 0 6px var(--green); }
+
+    .filter-btn {
+      background: none;
+      border: 1px solid var(--line2);
+      color: var(--t2);
+      font-family: var(--font);
+      font-size: 10px;
+      padding: 4px 11px;
+      border-radius: 20px;
+      cursor: pointer;
+      transition: all .18s;
+    }
+    .filter-btn:hover  { border-color: var(--orange); color: var(--orange); }
+    .filter-btn.active {
+      border-color: var(--orange);
+      color: var(--orange);
+      background: rgba(255,140,58,.1);
+    }
+
+    /* ─────────────────────────────────────
+       LAYER 4 — STATS
+    ───────────────────────────────────── */
+    .bar-chart { display: flex; align-items: flex-end; gap: 8px; height: 90px; }
+    .bar-col   { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+    .bar       {
+      width: 100%;
+      border-radius: 4px 4px 0 0;
+      min-height: 3px;
+      transition: height .5s ease;
+      background: linear-gradient(180deg, var(--purple), var(--orange));
+    }
+    .bar-lbl   { font-size: 9px; color: var(--t3); }
+
+    .history-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--line);
+      font-size: 12px;
+    }
+    .history-row:last-child { border-bottom: none; }
+
+    /* ─────────────────────────────────────
+       LAYER 5 — SETTINGS
+    ───────────────────────────────────── */
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 0;
+      border-bottom: 1px solid var(--line);
+      gap: 16px;
+    }
+    .setting-row:last-child { border-bottom: none; }
+    .setting-row label { font-size: 13px; color: var(--t1); }
+    .setting-desc { font-size: 11px; color: var(--t3); margin-top: 3px; }
+
+    .toggle {
+      width: 42px; height: 22px;
+      background: var(--bg3);
+      border-radius: 20px;
+      position: relative;
+      cursor: pointer;
+      border: 1px solid var(--line2);
+      flex-shrink: 0;
+      transition: background .2s, box-shadow .2s;
+    }
+    .toggle::after {
+      content: '';
+      position: absolute;
+      top: 3px; left: 3px;
+      width: 14px; height: 14px;
+      background: var(--t3);
+      border-radius: 50%;
+      transition: left .2s, background .2s;
+    }
+    .toggle.on { background: var(--orange); border-color: var(--orange); box-shadow: var(--glow-orange); }
+    .toggle.on::after { left: 22px; background: #fff; }
+
+    /* ─────────────────────────────────────
+       TOAST
+    ───────────────────────────────────── */
+    #toast {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%) translateY(90px);
+      background: var(--bg2);
+      border: 1px solid var(--orange);
+      color: var(--orange);
+      font-family: var(--font);
+      font-size: 13px;
+      padding: 11px 22px;
+      border-radius: 30px;
+      transition: transform .3s cubic-bezier(.34,1.56,.64,1);
+      z-index: 999;
+      white-space: nowrap;
+      box-shadow: var(--glow-orange);
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* ─────────────────────────────────────
+       RESPONSIVE
+    ───────────────────────────────────── */
+    @media (max-width: 580px) {
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr 1fr; }
+      .timer-num { font-size: 38px; }
+      nav { padding: 10px 12px; gap: 2px; }
+      .nav-btn { padding: 4px 8px; font-size: 10px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <span class="nav-brand">◈ DEEPFOCUS</span>
+  <button class="nav-btn active" onclick="go('home')">Home</button>
+  <button class="nav-btn"       onclick="go('timer')">Timer</button>
+  <button class="nav-btn"       onclick="go('tasks')">Tasks</button>
+  <button class="nav-btn"       onclick="go('stats')">Stats</button>
+  <button class="nav-btn"       onclick="go('settings')">Settings</button>
+</nav>
+
+<div id="toast"></div>
+
+<!-- ══════════════════════════════════
+     LAYER 1  —  HOME
+══════════════════════════════════ -->
+<section id="layer-home" class="layer active">
+
+  <div class="card">
+    <div class="card-title">today's fuel</div>
+    <p id="quote-text">Loading…</p>
+    <div style="margin-top:14px;display:flex;gap:8px">
+      <button class="btn" onclick="nextQuote()">↻ Next quote</button>
+      <button class="btn purple" onclick="go('timer')">▶ Start focusing</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">today at a glance</div>
+    <div class="grid-4">
+      <div class="stat-box">
+        <div class="stat-big" id="d-sessions" style="color:var(--orange)">0</div>
+        <div class="stat-lbl">sessions</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-big" id="d-done" style="color:var(--green)">0</div>
+        <div class="stat-lbl">tasks done</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-big" id="d-mins" style="color:var(--cyan)">0</div>
+        <div class="stat-lbl">min focused</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-big" id="d-streak" style="color:var(--pink)">0🔥</div>
+        <div class="stat-lbl">day streak</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">quick launch</div>
+    <div class="grid-2">
+      <div class="quick-action" onclick="go('timer')">
+        <span class="qa-icon">▶</span>
+        <span class="qa-title">Start Session</span>
+        <span class="qa-sub">Jump into the timer</span>
+      </div>
+      <div class="quick-action" onclick="go('tasks')">
+        <span class="qa-icon">✎</span>
+        <span class="qa-title">Manage Tasks</span>
+        <span class="qa-sub">Add and prioritise work</span>
+      </div>
+      <div class="quick-action" onclick="go('stats')">
+        <span class="qa-icon">◎</span>
+        <span class="qa-title">View Progress</span>
+        <span class="qa-sub">Sessions, streaks, history</span>
+      </div>
+      <div class="quick-action" onclick="go('settings')">
+        <span class="qa-icon">⚙</span>
+        <span class="qa-title">Settings</span>
+        <span class="qa-sub">Timer, sounds, options</span>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+
+<!-- ══════════════════════════════════
+     LAYER 2  —  TIMER
+══════════════════════════════════ -->
+<section id="layer-timer" class="layer">
+
+  <div class="task-banner" id="task-banner">
+    No task selected —
+    <strong onclick="go('tasks')" style="cursor:pointer;text-decoration:underline">pick one from Tasks ↗</strong>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+      <span id="phase-badge" class="badge focus">FOCUS</span>
+      <span style="font-size:11px;color:var(--t3)" id="round-label">Round 1</span>
+    </div>
+
+    <!-- Circular progress ring -->
+    <div class="timer-ring-wrap">
+      <svg class="timer-svg" width="200" height="200" viewBox="0 0 200 200">
+        <defs>
+          <linearGradient id="timerGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%"   stop-color="var(--orange)"/>
+            <stop offset="100%" stop-color="var(--purple)"/>
+          </linearGradient>
+        </defs>
+        <circle class="timer-track" cx="100" cy="100" r="88"/>
+        <circle class="timer-arc"   cx="100" cy="100" r="88" id="timer-arc"
+                stroke-dasharray="553" stroke-dashoffset="553"/>
+      </svg>
+      <div class="timer-num focus-mode" id="timer-num">25:00</div>
+    </div>
+
+    <div class="progress-bar" style="margin:4px 0 14px">
+      <div class="progress-fill" id="timer-bar" style="width:0%"></div>
+    </div>
+
+    <div class="timer-controls">
+      <button class="btn primary" id="btn-toggle" onclick="toggleTimer()">▶ Start</button>
+      <button class="btn"         onclick="resetTimer()">↺ Reset</button>
+      <button class="btn"         onclick="skipPhase()">⏭ Skip</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">ambient sound</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px">
+      <button class="sound-btn active" id="snd-none"  onclick="setSound('none')" >Off</button>
+      <button class="sound-btn"        id="snd-white" onclick="setSound('white')">White Noise</button>
+      <button class="sound-btn"        id="snd-brown" onclick="setSound('brown')">Brown Noise</button>
+      <button class="sound-btn"        id="snd-rain"  onclick="setSound('rain')" >Rain</button>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px">
+      <span style="font-size:11px;color:var(--t3)">vol</span>
+      <input type="range" min="0" max="100" value="30" step="1"
+             id="vol-range" oninput="setVol(this.value)" />
+      <span style="font-size:11px;color:var(--t3);min-width:32px" id="vol-lbl">30%</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">keyboard shortcuts</div>
+    <div style="display:grid;grid-template-columns:auto 1fr;gap:7px 14px;font-size:12px;align-items:center">
+      <kbd>Space</kbd>  <span style="color:var(--t2)">Play / Pause</span>
+      <kbd>R</kbd>      <span style="color:var(--t2)">Reset timer</span>
+      <kbd>S</kbd>      <span style="color:var(--t2)">Skip phase</span>
+      <kbd>N</kbd>      <span style="color:var(--t2)">New task (on Tasks page)</span>
+      <kbd>↑ ↓</kbd>   <span style="color:var(--t2)">Navigate tasks</span>
+      <kbd>D</kbd>      <span style="color:var(--t2)">Mark task done</span>
+      <kbd>X</kbd>      <span style="color:var(--t2)">Delete task</span>
+      <kbd>1 – 5</kbd>  <span style="color:var(--t2)">Switch layers</span>
+    </div>
+  </div>
+
+</section>
+
+
+<!-- ══════════════════════════════════
+     LAYER 3  —  TASKS
+══════════════════════════════════ -->
+<section id="layer-tasks" class="layer">
+
+  <div class="card">
+    <div class="card-title">new task</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <input type="text" id="task-inp" placeholder="What needs to get done?" style="flex:1;min-width:150px"
+             onkeydown="if(event.key==='Enter')addTask()"/>
+      <select id="task-pri">
+        <option value="high">🔴 High</option>
+        <option value="medium" selected>🟡 Medium</option>
+        <option value="low">🟢 Low</option>
+      </select>
+      <button class="btn primary" onclick="addTask()">+ Add</button>
+    </div>
+  </div>
+
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px">
+    <button class="filter-btn active" onclick="setFilter('all',this)">All</button>
+    <button class="filter-btn" onclick="setFilter('todo',this)">To Do</button>
+    <button class="filter-btn" onclick="setFilter('done',this)">Done</button>
+    <button class="filter-btn" onclick="setFilter('high',this)">🔴 High</button>
+    <button class="filter-btn" onclick="setFilter('medium',this)">🟡 Medium</button>
+    <button class="filter-btn" onclick="setFilter('low',this)">🟢 Low</button>
+  </div>
+
+  <div id="task-list"></div>
+
+  <div id="task-actions" style="display:none;gap:8px;flex-wrap:wrap;margin-top:4px">
+    <button class="btn success" onclick="markDone()">✓ Mark Done</button>
+    <button class="btn cyan"    onclick="setFocusTask()">◈ Set as Focus</button>
+    <button class="btn danger"  onclick="delTask()">✕ Delete</button>
+  </div>
+
+</section>
+
+
+<!-- ══════════════════════════════════
+     LAYER 4  —  STATS
+══════════════════════════════════ -->
+<section id="layer-stats" class="layer">
+
+  <div class="card">
+    <div class="card-title">lifetime</div>
+    <div class="grid-4">
+      <div class="stat-box">
+        <div class="stat-big" id="st-sess" style="color:var(--orange)">0</div>
+        <div class="stat-lbl">sessions</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-big" id="st-done" style="color:var(--green)">0</div>
+        <div class="stat-lbl">tasks done</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-big" id="st-mins" style="color:var(--cyan)">0</div>
+        <div class="stat-lbl">min focused</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-big" id="st-streak" style="color:var(--pink)">0🔥</div>
+        <div class="stat-lbl">day streak</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">sessions this week</div>
+    <div class="bar-chart" id="week-chart"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">recent sessions</div>
+    <div id="hist-list"><p style="color:var(--t3);font-size:12px">No sessions yet!</p></div>
+    <div style="margin-top:14px">
+      <button class="btn danger" onclick="clearStats()">⚠ Clear All Stats</button>
+    </div>
+  </div>
+
+</section>
+
+
+<!-- ══════════════════════════════════
+     LAYER 5  —  SETTINGS
+══════════════════════════════════ -->
+<section id="layer-settings" class="layer">
+
+  <div class="card">
+    <div class="card-title">timer durations (minutes)</div>
+    <div class="setting-row">
+      <div><label>Focus</label><div class="setting-desc">Length of each work block</div></div>
+      <input type="number" id="s-focus" min="1" max="90" value="25" style="width:70px"/>
+    </div>
+    <div class="setting-row">
+      <div><label>Short break</label><div class="setting-desc">Rest after each session</div></div>
+      <input type="number" id="s-short" min="1" max="30" value="5" style="width:70px"/>
+    </div>
+    <div class="setting-row">
+      <div><label>Long break</label><div class="setting-desc">Rest after every N sessions</div></div>
+      <input type="number" id="s-long" min="5" max="60" value="15" style="width:70px"/>
+    </div>
+    <div class="setting-row">
+      <div><label>Long break every</label><div class="setting-desc">How many sessions</div></div>
+      <input type="number" id="s-every" min="2" max="8" value="4" style="width:70px"/>
+    </div>
+    <div style="margin-top:16px">
+      <button class="btn primary" onclick="saveSettings()">Save Settings</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">behaviour</div>
+    <div class="setting-row">
+      <div><label>Desktop notifications</label><div class="setting-desc">Alert when phase ends</div></div>
+      <button class="toggle" id="tog-notif" onclick="tog('notif')"></button>
+    </div>
+    <div class="setting-row">
+      <div><label>End-of-phase beep</label><div class="setting-desc">Short audio cue</div></div>
+      <button class="toggle on" id="tog-beep" onclick="tog('beep')"></button>
+    </div>
+    <div class="setting-row">
+      <div><label>Auto-start next phase</label><div class="setting-desc">No manual start needed</div></div>
+      <button class="toggle" id="tog-auto" onclick="tog('auto')"></button>
+    </div>
+  </div>
+
+  <div class="card" style="border-color:rgba(248,113,113,.25)">
+    <div class="card-title" style="color:var(--red)">danger zone</div>
+    <div class="setting-row">
+      <div><label>Reset everything</label><div class="setting-desc">Wipes all tasks, stats and settings</div></div>
+      <button class="btn danger" onclick="nuke()">Reset All</button>
+    </div>
+  </div>
+
+</section>
+
+
+<!-- ══════════════════════════════════════════════════════
+     JAVASCRIPT
+     ─────────────────────────────────────────────────────
+     Sections:
+       A  State & constants
+       B  Layer navigation
+       C  Quotes
+       D  Timer engine + SVG ring
+       E  Ambient audio
+       F  Task manager
+       G  Stats & history
+       H  Settings & toggles
+       I  Keyboard shortcuts
+       J  Persistence (localStorage)
+       K  Boot
+══════════════════════════════════════════════════════ -->
+<script>
+  'use strict';
+
+  /* ── A. STATE ──────────────────────────────────────────── */
+
+  const QUOTES = [
+    '"Delete the app. Do the work." — your future self',
+    '"One task. All the way. Then the next."',
+    '"Instagram will still be there. This deadline won\'t."',
+    '"The present task is the only task that matters."',
+    '"Discipline: choosing what you want most over what you want now."',
+    '"Ship it, then scroll. Always in that order."',
+    '"You don\'t need more time. You need more focus."',
+    '"Subtract distractions until only the work remains."',
+    '"Every scroll is a trade. What are you trading your focus for?"',
+    '"Start. That\'s the hardest step. After that, just keep going."',
+    '"Stop consuming. Start creating."',
+    '"Clarity on what matters produces clarity on what doesn\'t."',
+  ];
+
+  let qIdx = 0;
+
+  /* Timer */
+  let tmrInterval = null;
+  let running     = false;
+  let isFocus     = true;
+  let timeLeft    = 0;
+  let totalSecs   = 0;
+  let round       = 1;
+
+  /* Settings */
+  let CFG = {
+    focusMins : 25,
+    shortMins : 5,
+    longMins  : 15,
+    every     : 4,
+    beep      : true,
+    notif     : false,
+    auto      : false,
+  };
+
+  /* Stats */
+  let STA = {
+    sessions    : 0,
+    tasksDone   : 0,
+    focusedSecs : 0,
+    streak      : 0,
+    lastDate    : '',
+    week        : [0,0,0,0,0,0,0],
+    history     : [],
+  };
+
+  /* Tasks */
+  let tasks    = [];
+  let sel      = -1;
+  let filter   = 'all';
+  let taskId   = 1;
+
+  /* Toggles */
+  let TOGS = { beep: true, notif: false, auto: false };
+
+
+  /* ── B. NAVIGATION ─────────────────────────────────────── */
+
+  function go(name) {
+    document.querySelectorAll('.layer').forEach(l => l.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('layer-' + name).classList.add('active');
+    const map = { home:0, timer:1, tasks:2, stats:3, settings:4 };
+    if (map[name] !== undefined)
+      document.querySelectorAll('.nav-btn')[map[name]].classList.add('active');
+    if (name === 'stats')    renderStats();
+    if (name === 'tasks')    renderTasks();
+    if (name === 'home')     renderDash();
+  }
+
+
+  /* ── C. QUOTES ─────────────────────────────────────────── */
+
+  function nextQuote() {
+    qIdx = (qIdx + 1) % QUOTES.length;
+    document.getElementById('quote-text').textContent = QUOTES[qIdx];
+  }
+
+
+  /* ── D. TIMER ENGINE ───────────────────────────────────── */
+
+  const CIRC = 2 * Math.PI * 88; // circumference of r=88 circle
+
+  function pad(n) { return String(n).padStart(2, '0'); }
+
+  function phaseSecs() {
+    if (isFocus) return CFG.focusMins * 60;
+    return (STA.sessions > 0 && STA.sessions % CFG.every === 0)
+      ? CFG.longMins * 60 : CFG.shortMins * 60;
+  }
+
+  function initTimer() {
+    timeLeft  = phaseSecs();
+    totalSecs = timeLeft;
+    renderTimerUI();
+  }
+
+  function renderTimerUI() {
+    const m   = Math.floor(timeLeft / 60);
+    const s   = timeLeft % 60;
+    const pct = (totalSecs - timeLeft) / totalSecs;
+
+    /* Number display */
+    document.getElementById('timer-num').textContent = pad(m) + ':' + pad(s);
+
+    /* SVG ring */
+    const arc = document.getElementById('timer-arc');
+    arc.style.strokeDashoffset = (CIRC * (1 - pct)).toFixed(2);
+
+    /* Linear bar */
+    document.getElementById('timer-bar').style.width = Math.round(pct * 100) + '%';
+
+    /* Phase badge + colours */
+    const badge  = document.getElementById('phase-badge');
+    const numEl  = document.getElementById('timer-num');
+    const arcEl  = document.getElementById('timer-arc');
+    if (isFocus) {
+      badge.textContent = 'FOCUS';
+      badge.className   = 'badge focus';
+      numEl.className   = 'timer-num focus-mode';
+      arcEl.style.stroke = 'url(#timerGrad)';
+    } else {
+      badge.textContent = 'BREAK';
+      badge.className   = 'badge break';
+      numEl.className   = 'timer-num break-mode';
+      arcEl.style.stroke = 'var(--purple)';
+    }
+
+    document.getElementById('round-label').textContent = 'Round ' + round;
+  }
+
+  function toggleTimer() {
+    running ? pauseTimer() : startTimer();
+  }
+
+  function startTimer() {
+    running = true;
+    document.getElementById('btn-toggle').textContent = '⏸ Pause';
+    tmrInterval = setInterval(tick, 1000);
+  }
+
+  function pauseTimer() {
+    running = false;
+    clearInterval(tmrInterval);
+    document.getElementById('btn-toggle').textContent = '▶ Resume';
+  }
+
+  function resetTimer() {
+    pauseTimer();
+    document.getElementById('btn-toggle').textContent = '▶ Start';
+    initTimer();
+  }
+
+  function skipPhase() {
+    pauseTimer();
+    endPhase(true);
+  }
+
+  function tick() {
+    if (isFocus) STA.focusedSecs++;
+    timeLeft--;
+    renderTimerUI();
+    renderDash();
+    save();
+    if (timeLeft <= 0) endPhase(false);
+  }
+
+  function endPhase(skipped) {
+    pauseTimer();
+    document.getElementById('btn-toggle').textContent = '▶ Start';
+
+    if (isFocus && !skipped) {
+      STA.sessions++;
+      round++;
+
+      const today = new Date().toDateString();
+      const yest  = new Date(Date.now() - 86400000).toDateString();
+      if (STA.lastDate !== today) {
+        STA.streak   = STA.lastDate === yest ? STA.streak + 1 : 1;
+        STA.lastDate = today;
+      }
+
+      const dayIdx = new Date().getDay();
+      STA.week[dayIdx === 0 ? 6 : dayIdx - 1]++;
+
+      STA.history.unshift({
+        task : focusTaskText() || '(no task)',
+        time : new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' }),
+      });
+      if (STA.history.length > 30) STA.history.pop();
+
+      beep();
+      toast('Session done! Time to rest 🎉');
+      notify('DeepFocus', 'Session complete! Take a break.');
+    } else if (!isFocus && !skipped) {
+      toast('Break over — back to work! 💪');
+      beep();
+    }
+
+    isFocus = !isFocus;
+    initTimer();
+    save();
+    if (CFG.auto) startTimer();
+  }
+
+
+  /* ── E. AUDIO ──────────────────────────────────────────── */
+
+  let aCtx = null, gainNode = null, noiseSrc = null;
+
+  function initAudio() {
+    if (!aCtx) {
+      aCtx     = new (window.AudioContext || window.webkitAudioContext)();
+      gainNode = aCtx.createGain();
+      gainNode.gain.value = 0.1;
+      gainNode.connect(aCtx.destination);
+    }
+  }
+
+  function stopNoise() {
+    if (noiseSrc) { try { noiseSrc.stop(); } catch(e){} noiseSrc = null; }
+  }
+
+  function makeNoise(type) {
+    initAudio();
+    stopNoise();
+    const sr  = aCtx.sampleRate;
+    const len = sr * 4;
+    const buf = aCtx.createBuffer(1, len, sr);
+    const d   = buf.getChannelData(0);
+    if (type === 'white') {
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    } else if (type === 'brown') {
+      let last = 0;
+      for (let i = 0; i < len; i++) {
+        const w = Math.random() * 2 - 1;
+        d[i] = (last + 0.02 * w) / 1.02;
+        last = d[i]; d[i] *= 3.5;
+      }
+    } else if (type === 'rain') {
+      let last = 0;
+      for (let i = 0; i < len; i++) {
+        const w = Math.random() * 2 - 1;
+        d[i] = (last + 0.006 * w) / 1.006;
+        last = d[i]; d[i] *= 6;
+      }
+    }
+    const src = aCtx.createBufferSource();
+    src.buffer = buf;
+    src.loop   = true;
+    if (type === 'rain') {
+      const f = aCtx.createBiquadFilter();
+      f.type = 'lowpass'; f.frequency.value = 500;
+      src.connect(f); f.connect(gainNode);
+    } else {
+      src.connect(gainNode);
+    }
+    src.start();
+    noiseSrc = src;
+  }
+
+  function setSound(type) {
+    document.querySelectorAll('.sound-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('snd-' + type).classList.add('active');
+    type === 'none' ? stopNoise() : makeNoise(type);
+  }
+
+  function setVol(v) {
+    document.getElementById('vol-lbl').textContent = v + '%';
+    if (gainNode) gainNode.gain.value = (v / 100) * 0.35;
+  }
+
+  function beep() {
+    if (!CFG.beep) return;
+    try {
+      initAudio();
+      const o = aCtx.createOscillator();
+      const g = aCtx.createGain();
+      o.connect(g); g.connect(aCtx.destination);
+      o.frequency.value = 880;
+      g.gain.setValueAtTime(0.3, aCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, aCtx.currentTime + 0.5);
+      o.start(); o.stop(aCtx.currentTime + 0.5);
+    } catch(e) {}
+  }
+
+
+  /* ── F. TASKS ──────────────────────────────────────────── */
+
+  function addTask() {
+    const inp  = document.getElementById('task-inp');
+    const text = inp.value.trim();
+    if (!text) { inp.focus(); return; }
+    const pri  = document.getElementById('task-pri').value;
+    tasks.push({ id: taskId++, text, pri, done: false });
+    if (sel === -1) sel = 0;
+    inp.value = '';
+    renderTasks();
+    save();
+    toast('Task added!');
+  }
+
+  function setFilter(f, btn) {
+    filter = f;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderTasks();
+  }
+
+  function renderTasks() {
+    const list = document.getElementById('task-list');
+    if (!list) return;
+
+    const visible = tasks.filter(t => {
+      if (filter === 'todo')   return !t.done;
+      if (filter === 'done')   return t.done;
+      if (filter === 'high')   return t.pri === 'high';
+      if (filter === 'medium') return t.pri === 'medium';
+      if (filter === 'low')    return t.pri === 'low';
+      return true;
+    });
+
+    if (!visible.length) {
+      list.innerHTML = '<p style="color:var(--t3);font-size:12px;padding:6px 2px">Nothing here yet.</p>';
+      document.getElementById('task-actions').style.display = 'none';
+      return;
+    }
+
+    list.innerHTML = '';
+    const dotClass = { high:'pri-high', medium:'pri-medium', low:'pri-low' };
+
+    visible.forEach((t, i) => {
+      const ri  = tasks.indexOf(t);
+      const div = document.createElement('div');
+      div.className = 'task-item' +
+        (ri === sel  ? ' selected' : '') +
+        (t.done      ? ' done'     : '');
+      div.onclick = () => { sel = ri; renderTasks(); };
+      div.innerHTML =
+        `<span class="task-num">${String(i+1).padStart(2,'0')}</span>` +
+        `<div class="pri-dot ${dotClass[t.pri]}"></div>` +
+        `<span class="task-text">${esc(t.text)}</span>` +
+        (t.done
+          ? `<span class="badge done">done</span>`
+          : `<span class="badge ${t.pri}">${t.pri}</span>`);
+      list.appendChild(div);
+    });
+
+    document.getElementById('task-actions').style.display =
+      sel >= 0 ? 'flex' : 'none';
+  }
+
+  function markDone() {
+    if (sel < 0 || sel >= tasks.length) return;
+    if (!tasks[sel].done) {
+      tasks[sel].done = true;
+      STA.tasksDone++;
+      save();
+      toast('Task done! Great work 💪');
+    }
+    // auto-advance to next incomplete
+    let next = -1;
+    for (let i = sel + 1; i < tasks.length; i++)
+      if (!tasks[i].done) { next = i; break; }
+    if (next === -1)
+      for (let i = 0; i < sel; i++)
+        if (!tasks[i].done) { next = i; break; }
+    sel = next;
+    renderTasks();
+    updateBanner();
+  }
+
+  function delTask() {
+    if (sel < 0 || sel >= tasks.length) return;
+    tasks.splice(sel, 1);
+    if (sel >= tasks.length) sel = tasks.length - 1;
+    renderTasks();
+    save();
+    toast('Task deleted.');
+  }
+
+  function setFocusTask() {
+    if (sel < 0 || sel >= tasks.length) return;
+    updateBanner();
+    go('timer');
+    toast('Focus set: ' + tasks[sel].text);
+  }
+
+  function updateBanner() {
+    const el = document.getElementById('task-banner');
+    if (!el) return;
+    if (sel >= 0 && sel < tasks.length && !tasks[sel].done) {
+      el.innerHTML = `Now focusing on: <strong>${esc(tasks[sel].text)}</strong>`;
+    } else {
+      el.innerHTML = `No task selected — <strong onclick="go('tasks')" style="cursor:pointer;text-decoration:underline">pick one from Tasks ↗</strong>`;
+    }
+  }
+
+  function focusTaskText() {
+    return sel >= 0 && sel < tasks.length ? tasks[sel].text : '';
+  }
+
+  function esc(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+
+  /* ── G. STATS ──────────────────────────────────────────── */
+
+  function renderDash() {
+    document.getElementById('d-sessions').textContent = STA.sessions;
+    document.getElementById('d-done').textContent     = STA.tasksDone;
+    document.getElementById('d-mins').textContent     = Math.floor(STA.focusedSecs / 60);
+    document.getElementById('d-streak').textContent   = STA.streak + '🔥';
+  }
+
+  function renderStats() {
+    document.getElementById('st-sess').textContent   = STA.sessions;
+    document.getElementById('st-done').textContent   = STA.tasksDone;
+    document.getElementById('st-mins').textContent   = Math.floor(STA.focusedSecs / 60);
+    document.getElementById('st-streak').textContent = STA.streak + '🔥';
+    renderDash();
+    renderWeek();
+    renderHist();
+  }
+
+  function renderWeek() {
+    const el   = document.getElementById('week-chart');
+    if (!el) return;
+    const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+    const max  = Math.max(...STA.week, 1);
+    el.innerHTML = '';
+    STA.week.forEach((v, i) => {
+      const h = Math.round((v / max) * 80);
+      el.innerHTML +=
+        `<div class="bar-col">
+        <div class="bar" style="height:${h}px"></div>
+        <span class="bar-lbl">${days[i]}</span>
+       </div>`;
+    });
+  }
+
+  function renderHist() {
+    const el = document.getElementById('hist-list');
+    if (!STA.history.length) {
+      el.innerHTML = '<p style="color:var(--t3);font-size:12px">No sessions yet — start the timer!</p>';
+      return;
+    }
+    el.innerHTML = STA.history.slice(0, 10).map(h =>
+      `<div class="history-row">
+      <span class="badge focus">focus</span>
+      <span style="flex:1;font-size:12px;color:var(--t1)">${esc(h.task)}</span>
+      <span style="font-size:11px;color:var(--t3)">${h.time}</span>
+    </div>`
+    ).join('');
+  }
+
+  function clearStats() {
+    if (!confirm('Clear all stats?')) return;
+    STA = { sessions:0, tasksDone:0, focusedSecs:0, streak:0, lastDate:'',
+      week:[0,0,0,0,0,0,0], history:[] };
+    save();
+    renderStats();
+    toast('Stats cleared.');
+  }
+
+
+  /* ── H. SETTINGS ───────────────────────────────────────── */
+
+  function saveSettings() {
+    CFG.focusMins = Math.min(Math.max(parseInt(document.getElementById('s-focus').value)||25, 1), 90);
+    CFG.shortMins = Math.min(Math.max(parseInt(document.getElementById('s-short').value)||5,  1), 30);
+    CFG.longMins  = Math.min(Math.max(parseInt(document.getElementById('s-long').value) ||15, 5), 60);
+    CFG.every     = Math.min(Math.max(parseInt(document.getElementById('s-every').value)||4,  2), 8);
+    save();
+    resetTimer();
+    toast('Settings saved!');
+  }
+
+  function tog(key) {
+    TOGS[key] = !TOGS[key];
+    CFG[key]  = TOGS[key];
+    document.getElementById('tog-' + key).classList.toggle('on', TOGS[key]);
+    save();
+  }
+
+  function nuke() {
+    if (!confirm('Reset EVERYTHING? All tasks and stats will be lost.')) return;
+    localStorage.removeItem('df2');
+    location.reload();
+  }
+
+  function notify(title, body) {
+    if (!CFG.notif || !('Notification' in window)) return;
+    Notification.requestPermission().then(p => {
+      if (p === 'granted') new Notification(title, { body });
+    });
+  }
+
+
+  /* ── I. KEYBOARD SHORTCUTS ─────────────────────────────── */
+
+  document.addEventListener('keydown', e => {
+    const tag = document.activeElement.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+    const layerMap = { '1':'home','2':'timer','3':'tasks','4':'stats','5':'settings' };
+    if (layerMap[e.key]) { go(layerMap[e.key]); return; }
+
+    const active = document.querySelector('.layer.active')?.id;
+
+    if (active === 'layer-timer') {
+      if (e.code === 'Space') { e.preventDefault(); toggleTimer(); }
+      if (e.key  === 'r' || e.key === 'R') resetTimer();
+      if (e.key  === 's' || e.key === 'S') skipPhase();
+    }
+    if (active === 'layer-tasks') {
+      if (e.key === 'n' || e.key === 'N') document.getElementById('task-inp').focus();
+      if (e.key === 'ArrowDown') { e.preventDefault(); sel = Math.min(sel+1, tasks.length-1); renderTasks(); }
+      if (e.key === 'ArrowUp')   { e.preventDefault(); sel = Math.max(sel-1, 0);              renderTasks(); }
+      if (e.key === 'd' || e.key === 'D') markDone();
+      if (e.key === 'x' || e.key === 'X') delTask();
+    }
+  });
+
+
+  /* ── J. TOAST ──────────────────────────────────────────── */
+
+  let toastTmr = null;
+  function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTmr);
+    toastTmr = setTimeout(() => el.classList.remove('show'), 3000);
+  }
+
+
+  /* ── K. PERSISTENCE ────────────────────────────────────── */
+
+  function save() {
+    try {
+      localStorage.setItem('df2', JSON.stringify({ CFG, STA, tasks, sel, taskId }));
+    } catch(e) {}
+  }
+
+  function load() {
+    try {
+      const raw = localStorage.getItem('df2');
+      if (!raw) return;
+      const d = JSON.parse(raw);
+      if (d.CFG)    CFG    = { ...CFG,  ...d.CFG  };
+      if (d.STA)    STA    = { ...STA,  ...d.STA  };
+      if (Array.isArray(d.tasks)) tasks = d.tasks;
+      if (typeof d.sel    === 'number') sel    = d.sel;
+      if (typeof d.taskId === 'number') taskId = d.taskId;
+      TOGS = { beep: CFG.beep, notif: CFG.notif, auto: CFG.auto };
+    } catch(e) {}
+  }
+
+
+  /* ── L. BOOT ───────────────────────────────────────────── */
+
+  (function boot() {
+    load();
+
+    // Sync settings inputs
+    document.getElementById('s-focus').value = CFG.focusMins;
+    document.getElementById('s-short').value = CFG.shortMins;
+    document.getElementById('s-long').value  = CFG.longMins;
+    document.getElementById('s-every').value = CFG.every;
+
+    // Sync toggles
+    ['beep','notif','auto'].forEach(k => {
+      if (TOGS[k]) document.getElementById('tog-' + k).classList.add('on');
+    });
+
+    // Init
+    initTimer();
+    qIdx = Math.floor(Math.random() * QUOTES.length);
+    document.getElementById('quote-text').textContent = QUOTES[qIdx];
+    renderDash();
+    renderTasks();
+    updateBanner();
+  })();
+</script>
+</body>
+</html>
